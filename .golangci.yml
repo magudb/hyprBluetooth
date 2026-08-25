@@ -14,8 +14,17 @@ linters:
     goconst:
       min-len: 2
       min-occurrences: 2
+      # Test files intentionally use short command words ("show", "devices",
+      # "info") as mock data; v1 golangci-lint skipped tests by default.
+      ignore-tests: true
     gocyclo:
       min-complexity: 15
+    gosec:
+      # G204: every exec.CommandContext targets the fixed "bluetoothctl"
+      # binary with arguments validated by this package (MAC format checks
+      # in bluetooth.go); flagging it adds no signal here.
+      excludes:
+        - G204
     misspell:
       locale: US
   exclusions:

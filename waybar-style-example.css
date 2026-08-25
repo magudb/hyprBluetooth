@@ -1,0 +1,21 @@
+/* Bluetooth widget (hyprBluetooth waybar) status colors, for Waybar's
+   style.css. The classes come from the "class" field of the JSON line. */
+#custom-bluetooth {
+    padding: 0 8px;
+    margin: 0 4px;
+}
+
+/* Adapter on (the connected-device count, if any, is in the label). */
+#custom-bluetooth.on {
+    color: #04B575;
+}
+
+/* Adapter off. */
+#custom-bluetooth.off {
+    color: #626262;
+}
+
+/* Adapter state could not be read (no bluetoothctl, no permission, ...). */
+#custom-bluetooth.error {
+    color: #FF5F56;
+}

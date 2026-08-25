@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "bar": {
+    "layout": {
+      "right": [
+        { "id": "omarchy.tray" },
+        { "id": "omarchy.network" },
+        { "id": "omarchy.audio" },
+        { "id": "magudb.bluetooth", "binary": "hyprBluetooth", "interval": 10 },
+        { "id": "omarchy.power" }
+      ]
+    }
+  }
+}

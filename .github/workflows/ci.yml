@@ -6,8 +6,12 @@ on:
   pull_request:
     branches: [ master, main ]
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -16,7 +20,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.24.0'
+        go-version: '1.24'
 
     - name: Cache Go modules
       uses: actions/cache@v4
@@ -38,19 +42,106 @@ jobs:
           exit 1
         fi
 
-    - name: Lint
-      uses: golangci/golangci-lint-action@v6
+    - name: Lint (Go)
+      # The v7 action: .golangci.yml is a v2-schema config, which
+      # golangci-lint v2 (and only the v7 action) can run.
+      uses: golangci/golangci-lint-action@v7
       with:
-        version: latest
+        version: v2.13.1
+        args: --timeout=5m
+
+    - name: Lint (shell scripts)
+      run: |
+        if ! command -v shellcheck >/dev/null; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+        fi
+        shellcheck install-omarchy.sh scripts/validate-manifest.sh
+
+    - name: Lint (JS syntax)
+      run: |
+        node --check omarchy-plugin/BluetoothModel.js
+        node --check scripts/test-model.mjs
+
+    - name: Validate plugin manifest
+      run: bash scripts/validate-manifest.sh
+
+    - name: Validate JSON files
+      run: |
+        python3 - <<'PY'
+        import json
+        import pathlib
+
+        for path in sorted(pathlib.Path('.').glob('*.json')):
+            json.loads(path.read_text(encoding='utf-8'))
+            print(f'{path.name}: OK')
+        PY
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.24'
+
+    - name: Cache Go modules
+      uses: actions/cache@v4
+      with:
+        path: ~/go/pkg/mod
+        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-go-
+
+    - name: Download dependencies
+      run: go mod download
 
     - name: Vet
       run: go vet ./...
 
-    - name: Test
+    - name: Test (Go)
       run: go test -v ./...
 
-    - name: Build
-      run: go build -v ./...
+    - name: Test (plugin model)
+      run: node scripts/test-model.mjs
 
-    - name: Build binary
-      run: go build -o hyprBluetooth .
+    - name: Build
+      run: |
+        go build -v ./...
+        go build -o hyprBluetooth .
+
+    - name: Smoke test binary
+      run: ./hyprBluetooth --help
+
+  package:
+    name: Package Omarchy plugin
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build plugin tarball
+      run: |
+        set -euo pipefail
+        version=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+        out="magudb.bluetooth-v${version}.tar.gz"
+        tar -czf "$out" \
+          manifest.json \
+          omarchy-plugin \
+          omarchy-shell.example.json \
+          install-omarchy.sh \
+          README.md
+        sha256sum "$out" > "$out.sha256"
+        tar -tzf "$out"
+
+    - name: Upload plugin artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: magudb.bluetooth-plugin
+        path: |
+          magudb.bluetooth-*.tar.gz
+          magudb.bluetooth-*.tar.gz.sha256

@@ -29,3 +29,57 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  plugin:
+    name: Package Omarchy plugin
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build plugin tarball
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in
+            v*) version="${tag#v}" ;;
+            *)  version=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+                echo "ref '$tag' is not a version tag; using manifest version" ;;
+          esac
+          stage=$(mktemp -d)
+          python3 - "$stage" "$version" <<'PY'
+          import json
+          import os
+          import shutil
+          import sys
+
+          stage, version = sys.argv[1], sys.argv[2]
+          for name in ("manifest.json", "install-omarchy.sh",
+                       "omarchy-shell.example.json", "README.md"):
+              shutil.copy(name, stage)
+          shutil.copytree("omarchy-plugin", os.path.join(stage, "omarchy-plugin"))
+          manifest = os.path.join(stage, "manifest.json")
+          data = json.load(open(manifest))
+          data["version"] = version
+          with open(manifest, "w") as fh:
+              json.dump(data, fh, indent=2)
+              fh.write("\n")
+          PY
+          out="magudb.bluetooth-v${version}.tar.gz"
+          tar -czf "$out" -C "$stage" .
+          sha256sum "$out" > "$out.sha256"
+          tar -tzf "$out"
+          rm -rf "$stage"
+
+      - name: Upload plugin asset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in
+            v*) version="${tag#v}" ;;
+            *)  version=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])") ;;
+          esac
+          asset="magudb.bluetooth-v${version}.tar.gz"
+          gh release upload "$tag" "$asset" "$asset.sha256" --clobber

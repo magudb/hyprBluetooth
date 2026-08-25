@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "magudb.bluetooth",
+  "name": "Bluetooth",
+  "version": "1.0.0",
+  "author": "magudb",
+  "description": "Bluetooth adapter status with connected device count for the Omarchy bar; click opens the hyprBluetooth device manager TUI",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "omarchy-plugin/BluetoothWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Bluetooth",
+    "description": "Shows Bluetooth state and connected devices; click to open the hyprBluetooth device manager",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "binary": "hyprBluetooth",
+      "interval": 10
+    },
+    "schema": [
+      { "key": "binary", "type": "string", "label": "Binary" },
+      { "key": "interval", "type": "number", "label": "Interval (seconds)" },
+      { "key": "launcher", "type": "string", "label": "TUI launcher" }
+    ]
+  }
+}

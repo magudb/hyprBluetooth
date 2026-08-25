@@ -19,6 +19,9 @@ func main() {
 		case "--version", "-v", "version":
 			fmt.Printf("hyprBluetooth %s (commit %s, built %s)\n", version, commit, date)
 			return
+		case "waybar":
+			runWaybarMode()
+			return
 		case "--help", "-h", "help":
 			printUsage()
 			return
@@ -37,6 +40,8 @@ func printUsage() {
 
 Usage:
   hyprBluetooth          launch the interactive TUI
+  hyprBluetooth waybar   print one bar status line (JSON) for the Waybar or
+                         Omarchy 4 (Quickshell) bar and exit
   hyprBluetooth --help   show this message
   hyprBluetooth --version  print version information`)
 }

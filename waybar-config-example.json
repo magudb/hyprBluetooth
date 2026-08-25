@@ -1,0 +1,10 @@
+{
+    "custom/bluetooth": {
+        "format": "{}",
+        "return-type": "json",
+        "exec": "hyprBluetooth waybar",
+        "interval": 10,
+        "on-click": "hyprBluetooth",
+        "tooltip": true
+    }
+}

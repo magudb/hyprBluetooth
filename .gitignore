@@ -34,3 +34,6 @@ coverage.out
 *.cache
 *.tmp
 hyprBluetooth
+
+# Local tooling (Go build cache, ...)
+.tools/

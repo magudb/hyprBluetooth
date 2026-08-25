@@ -43,9 +43,9 @@ jobs:
         fi
 
     - name: Lint (Go)
-      # Pinned: .golangci.yml is a v2-schema config, which the action's
-      # default v1.64.8 binary cannot verify.
-      uses: golangci/golangci-lint-action@v6
+      # The v7 action: .golangci.yml is a v2-schema config, which
+      # golangci-lint v2 (and only the v7 action) can run.
+      uses: golangci/golangci-lint-action@v7
       with:
         version: v2.13.1
         args: --timeout=5m
